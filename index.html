@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Speedtest</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root { --bg: #0b1220; --card: #131c2e; --line: #23304a; --txt: #e8eefb; --mut: #93a3bf; --acc: #38bdf8; --ok: #22c55e; --mid: #f59e0b; --bad: #ef4444; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--txt); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 460px; margin: 0 auto; padding: 22px 18px 28px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--mut); font-size: 14px; margin: 0 0 18px; line-height: 1.4; }
+  .big { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 22px 16px 18px; text-align: center; }
+  .big .lab { color: var(--mut); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+  .big .val { font-size: 56px; font-weight: 800; line-height: 1.05; margin: 6px 0 2px; font-variant-numeric: tabular-nums; }
+  .big .unit { color: var(--mut); font-size: 15px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .sm { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 8px; text-align: center; }
+  .sm .lab { color: var(--mut); font-size: 12px; }
+  .sm .val { font-size: 22px; font-weight: 700; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .sm .unit { color: var(--mut); font-size: 11px; }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 18px 0 8px; }
+  .bar > i { display: block; height: 100%; width: 0; background: var(--acc); border-radius: 99px; transition: width .4s; }
+  .st { color: var(--mut); font-size: 14px; text-align: center; min-height: 20px; }
+  .verdict { display: none; margin-top: 16px; border-radius: 14px; padding: 14px; font-size: 15px; line-height: 1.4; text-align: center; font-weight: 600; }
+  .verdict.ok { display: block; background: rgba(34,197,94,.14); border: 1px solid rgba(34,197,94,.5); }
+  .verdict.mid { display: block; background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.5); }
+  .verdict.bad { display: block; background: rgba(239,68,68,.14); border: 1px solid rgba(239,68,68,.5); }
+  .note { color: var(--mut); font-size: 12.5px; text-align: center; margin-top: 16px; line-height: 1.4; }
+  button { display: none; width: 100%; margin-top: 16px; padding: 14px; border: 0; border-radius: 12px; background: var(--acc); color: #04111f; font-size: 16px; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="t_title">📶 Speedtest</h1>
+  <p class="sub" id="t_sub">Il test parte da solo. Non chiudere questa pagina: alla fine il risultato arriva da solo nella chat.</p>
+  <div class="big"><div class="lab" id="t_down">Download</div><div class="val" id="v_down">–</div><div class="unit">Mbit/s</div></div>
+  <div class="row">
+    <div class="sm"><div class="lab" id="t_up">Upload</div><div class="val" id="v_up">–</div><div class="unit">Mbit/s</div></div>
+    <div class="sm"><div class="lab">Ping</div><div class="val" id="v_ping">–</div><div class="unit">ms</div></div>
+    <div class="sm"><div class="lab">Jitter</div><div class="val" id="v_jit">–</div><div class="unit">ms</div></div>
+  </div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="st" id="st"></div>
+  <div class="verdict" id="verdict"></div>
+  <button id="btn" type="button"></button>
+  <p class="note" id="t_note">Misura la connessione di questo telefono: per un risultato utile collegalo allo stesso Wi-Fi della TV.</p>
+</div>
+<script type="module">
+const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+const P = new URLSearchParams(location.search);
+const DE = (P.get('l') || '').toLowerCase() === 'de';
+const L = DE ? {
+  sub: 'Der Test startet von selbst. Diese Seite nicht schließen: am Ende kommt das Ergebnis automatisch in den Chat.',
+  note: 'Gemessen wird die Verbindung dieses Handys: für ein brauchbares Ergebnis mit demselben WLAN wie der Fernseher verbinden.',
+  load: 'Test wird geladen…', ping: 'Ping wird gemessen…', down: 'Download wird gemessen…', up: 'Upload wird gemessen…',
+  done: 'Fertig!', send: 'Ergebnis senden', sending: 'Das Ergebnis wird in 3 Sekunden gesendet…',
+  noTg: 'Fertig! Schick bitte einen Screenshot dieser Seite in den Chat.', err: 'Der Test hat nicht funktioniert. Prüfe die Internetverbindung und versuche es noch einmal.', retry: 'Nochmal versuchen',
+  ok: '🟢 Sehr gut: reicht auch für 4K.', mid: '🟠 Gut für HD / Full HD. Für 4K könnte es knapp werden.', bad: '🔴 Wenig Geschwindigkeit: das Bild kann ruckeln oder hängen bleiben.',
+  lag: ' Der Ping ist hoch: das kann zu Aussetzern führen.', down_l: 'Download', up_l: 'Upload'
+} : {
+  sub: 'Il test parte da solo. Non chiudere questa pagina: alla fine il risultato arriva da solo nella chat.',
+  note: 'Misura la connessione di questo telefono: per un risultato utile collegalo allo stesso Wi-Fi della TV.',
+  load: 'Carico il test…', ping: 'Misuro il ping…', down: 'Misuro il download…', up: 'Misuro l\'upload…',
+  done: 'Fatto!', send: 'Invia il risultato', sending: 'Il risultato parte tra 3 secondi…',
+  noTg: 'Fatto! Manda uno screenshot di questa pagina nella chat.', err: 'Il test non è riuscito. Controlla la connessione e riprova.', retry: 'Riprova',
+  ok: '🟢 Ottima: va bene anche per il 4K.', mid: '🟠 Va bene per HD / Full HD. Per il 4K potrebbe non bastare.', bad: '🔴 Poca velocità: l\'immagine può bloccarsi o scattare.',
+  lag: ' Il ping è alto: possono esserci interruzioni.', down_l: 'Download', up_l: 'Upload'
+};
+if (DE) document.documentElement.lang = 'de';
+const $ = id => document.getElementById(id);
+$('t_sub').textContent = L.sub; $('t_note').textContent = L.note; $('t_down').textContent = L.down_l; $('t_up').textContent = L.up_l;
+$('st').textContent = L.load;
+if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#0b1220'); tg.setBackgroundColor('#0b1220'); } catch (e) {} }
+
+const mb = b => (typeof b === 'number' && isFinite(b) && b > 0) ? b / 1e6 : null;
+const f1 = v => v == null ? '–' : (v >= 100 ? Math.round(v).toString() : v.toFixed(1)).replace('.', DE ? ',' : ',');
+const f0 = v => (typeof v === 'number' && isFinite(v)) ? Math.round(v).toString() : '–';
+
+// misure: ~15–25 s; i file grandi solo se la linea e' veloce (la libreria si ferma quando una richiesta supera 1 s)
+const M = [
+  { type: 'latency', numPackets: 1 },
+  { type: 'download', bytes: 1e5, count: 1, bypassMinDuration: true },
+  { type: 'latency', numPackets: 15 },
+  { type: 'download', bytes: 1e5, count: 6 },
+  { type: 'download', bytes: 1e6, count: 6 },
+  { type: 'upload', bytes: 1e5, count: 6 },
+  { type: 'upload', bytes: 1e6, count: 5 },
+  { type: 'download', bytes: 1e7, count: 5 },
+  { type: 'upload', bytes: 1e7, count: 3 },
+  { type: 'download', bytes: 2.5e7, count: 3 }
+];
+
+let SpeedTest;
+try { SpeedTest = (await import('https://cdn.jsdelivr.net/npm/@cloudflare/speedtest@1.10.1/+esm')).default; }
+catch (e) { fail(); throw e; }
+
+function fail() {
+  $('st').textContent = L.err;
+  const b = $('btn'); b.textContent = L.retry; b.style.display = 'block'; b.onclick = () => location.reload();
+}
+function show(s) {
+  $('v_down').textContent = f1(mb(s.download)); $('v_up').textContent = f1(mb(s.upload));
+  $('v_ping').textContent = f0(s.latency); $('v_jit').textContent = f0(s.jitter);
+}
+
+const engine = new SpeedTest({ autoStart: false, measurements: M });
+engine.onPhaseChange = ({ measurementId, measurement }) => {
+  $('bar').style.width = Math.round(100 * measurementId / M.length) + '%';
+  const t = measurement && measurement.type;
+  $('st').textContent = t === 'latency' ? L.ping : t === 'upload' ? L.up : L.down;
+};
+engine.onResultsChange = () => { try { show(engine.results.getSummary()); } catch (e) {} };
+engine.onError = () => { if (!engine.isFinished) fail(); };
+engine.onFinish = results => {
+  const s = results.getSummary(); show(s);
+  $('bar').style.width = '100%';
+  const d = mb(s.download), u = mb(s.upload), p = s.latency, j = s.jitter;
+  const v = $('verdict');
+  let cls = 'bad', txt = L.bad;
+  if (d != null && d >= 25) { cls = 'ok'; txt = L.ok; } else if (d != null && d >= 10) { cls = 'mid'; txt = L.mid; }
+  if (typeof p === 'number' && p > 100) txt += L.lag;
+  v.className = 'verdict ' + cls; v.textContent = txt;
+  const data = JSON.stringify({ v: 1, d: d == null ? null : +d.toFixed(1), u: u == null ? null : +u.toFixed(1), p: typeof p === 'number' ? Math.round(p) : null, j: typeof j === 'number' ? Math.round(j) : null });
+  if (tg && tg.initData !== undefined && typeof tg.sendData === 'function' && tg.platform !== 'unknown') {
+    $('st').textContent = L.sending;
+    const b = $('btn'); b.textContent = '✅ ' + L.send; b.style.display = 'block';
+    let sent = false; const go = () => { if (sent) return; sent = true; try { tg.sendData(data); } catch (e) {} };
+    b.onclick = go; setTimeout(go, 3000);
+  } else {
+    $('st').textContent = L.noTg;
+  }
+};
+setTimeout(() => { try { engine.play(); } catch (e) { fail(); } }, 300);
+</script>
+</body>
+</html>
