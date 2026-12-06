@@ -57,7 +57,7 @@ const L = DE ? {
   note: 'Gemessen wird die Verbindung dieses Handys: für ein brauchbares Ergebnis mit demselben WLAN wie der Fernseher verbinden.',
   load: 'Test wird geladen…', ping: 'Ping wird gemessen…', down: 'Download wird gemessen…', up: 'Upload wird gemessen…',
   done: 'Fertig!', send: 'Ergebnis senden', sending: 'Das Ergebnis wird in 3 Sekunden gesendet…',
-  noTg: 'Fertig! Schick bitte einen Screenshot dieser Seite in den Chat.', err: 'Der Test hat nicht funktioniert. Prüfe die Internetverbindung und versuche es noch einmal.', retry: 'Nochmal versuchen',
+  noTg: 'Fertig!', subOut: 'Der Test startet von selbst und misst die Internetverbindung dieses Geräts.', err: 'Der Test hat nicht funktioniert. Prüfe die Internetverbindung und versuche es noch einmal.', retry: 'Nochmal versuchen',
   ok: '🟢 Sehr gut: reicht auch für 4K.', mid: '🟠 Gut für HD / Full HD. Für 4K könnte es knapp werden.', bad: '🔴 Wenig Geschwindigkeit: das Bild kann ruckeln oder hängen bleiben.',
   lag: ' Der Ping ist hoch: das kann zu Aussetzern führen.', down_l: 'Download', up_l: 'Upload'
 } : {
@@ -65,13 +65,14 @@ const L = DE ? {
   note: 'Misura la connessione di questo telefono: per un risultato utile collegalo allo stesso Wi-Fi della TV.',
   load: 'Carico il test…', ping: 'Misuro il ping…', down: 'Misuro il download…', up: 'Misuro l\'upload…',
   done: 'Fatto!', send: 'Invia il risultato', sending: 'Il risultato parte tra 3 secondi…',
-  noTg: 'Fatto! Manda uno screenshot di questa pagina nella chat.', err: 'Il test non è riuscito. Controlla la connessione e riprova.', retry: 'Riprova',
+  noTg: 'Fatto!', subOut: 'Il test parte da solo e misura la connessione Internet di questo dispositivo.', err: 'Il test non è riuscito. Controlla la connessione e riprova.', retry: 'Riprova',
   ok: '🟢 Ottima: va bene anche per il 4K.', mid: '🟠 Va bene per HD / Full HD. Per il 4K potrebbe non bastare.', bad: '🔴 Poca velocità: l\'immagine può bloccarsi o scattare.',
   lag: ' Il ping è alto: possono esserci interruzioni.', down_l: 'Download', up_l: 'Upload'
 };
 if (DE) document.documentElement.lang = 'de';
 const $ = id => document.getElementById(id);
-$('t_sub').textContent = L.sub; $('t_note').textContent = L.note; $('t_down').textContent = L.down_l; $('t_up').textContent = L.up_l;
+const IN_TG = !!(tg && tg.platform && tg.platform !== 'unknown'); // aperta dal pulsante del bot (fuori da Telegram: niente invio, niente frasi sulla chat)
+$('t_sub').textContent = IN_TG ? L.sub : L.subOut; $('t_note').textContent = L.note; $('t_down').textContent = L.down_l; $('t_up').textContent = L.up_l;
 $('st').textContent = L.load;
 if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor('#0b1220'); tg.setBackgroundColor('#0b1220'); } catch (e) {} }
 
@@ -124,7 +125,7 @@ engine.onFinish = results => {
   if (typeof p === 'number' && p > 100) txt += L.lag;
   v.className = 'verdict ' + cls; v.textContent = txt;
   const data = JSON.stringify({ v: 1, d: d == null ? null : +d.toFixed(1), u: u == null ? null : +u.toFixed(1), p: typeof p === 'number' ? Math.round(p) : null, j: typeof j === 'number' ? Math.round(j) : null });
-  if (tg && tg.initData !== undefined && typeof tg.sendData === 'function' && tg.platform !== 'unknown') {
+  if (IN_TG && typeof tg.sendData === 'function') {
     $('st').textContent = L.sending;
     const b = $('btn'); b.textContent = '✅ ' + L.send; b.style.display = 'block';
     let sent = false; const go = () => { if (sent) return; sent = true; try { tg.sendData(data); } catch (e) {} };
