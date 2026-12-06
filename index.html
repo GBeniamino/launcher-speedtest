@@ -59,7 +59,7 @@ const L = DE ? {
   done: 'Fertig!', send: 'Ergebnis senden', sending: 'Das Ergebnis wird in 3 Sekunden gesendet…',
   noTg: 'Fertig!', subOut: 'Der Test startet von selbst und misst die Internetverbindung dieses Geräts.', err: 'Der Test hat nicht funktioniert. Prüfe die Internetverbindung und versuche es noch einmal.', retry: 'Nochmal versuchen',
   ok: '🟢 Sehr gut: reicht auch für 4K.', mid: '🟠 Gut für HD / Full HD. Für 4K könnte es knapp werden.', bad: '🔴 Wenig Geschwindigkeit: das Bild kann ruckeln oder hängen bleiben.',
-  lag: ' Der Ping ist hoch: das kann zu Aussetzern führen.', down_l: 'Download', up_l: 'Upload'
+  lag: ' Der Ping ist hoch: das kann zu Aussetzern führen.', cable: '🔌 Ist dein Fernseher mit einem Kabel verbunden? Dann ist er meistens schneller: dieser Test misst das WLAN des Handys.', down_l: 'Download', up_l: 'Upload'
 } : {
   sub: 'Il test parte da solo. Non chiudere questa pagina: alla fine il risultato arriva da solo nella chat.',
   note: '📺 Per un risultato giusto fai il test vicino alla TV, con il telefono collegato allo stesso Wi-Fi della TV.',
@@ -67,7 +67,7 @@ const L = DE ? {
   done: 'Fatto!', send: 'Invia il risultato', sending: 'Il risultato parte tra 3 secondi…',
   noTg: 'Fatto!', subOut: 'Il test parte da solo e misura la connessione Internet di questo dispositivo.', err: 'Il test non è riuscito. Controlla la connessione e riprova.', retry: 'Riprova',
   ok: '🟢 Ottima: va bene anche per il 4K.', mid: '🟠 Va bene per HD / Full HD. Per il 4K potrebbe non bastare.', bad: '🔴 Poca velocità: l\'immagine può bloccarsi o scattare.',
-  lag: ' Il ping è alto: possono esserci interruzioni.', down_l: 'Download', up_l: 'Upload'
+  lag: ' Il ping è alto: possono esserci interruzioni.', cable: '🔌 La tua TV è collegata con il cavo? Allora di solito va più veloce: questo test misura il Wi-Fi del telefono.', down_l: 'Download', up_l: 'Upload'
 };
 if (DE) document.documentElement.lang = 'de';
 const $ = id => document.getElementById(id);
@@ -124,6 +124,7 @@ engine.onFinish = results => {
   if (d != null && d >= 25) { cls = 'ok'; txt = L.ok; } else if (d != null && d >= 10) { cls = 'mid'; txt = L.mid; }
   if (typeof p === 'number' && p > 100) txt += L.lag;
   v.className = 'verdict ' + cls; v.textContent = txt;
+  if (cls !== 'ok') { const n = document.createElement('div'); n.style.cssText = 'font-weight:400;font-size:13.5px;margin-top:8px;opacity:.9'; n.textContent = L.cable; v.appendChild(n); }
   const data = JSON.stringify({ v: 1, d: d == null ? null : +d.toFixed(1), u: u == null ? null : +u.toFixed(1), p: typeof p === 'number' ? Math.round(p) : null, j: typeof j === 'number' ? Math.round(j) : null });
   if (IN_TG && typeof tg.sendData === 'function') {
     $('st').textContent = L.sending;
