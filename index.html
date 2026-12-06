@@ -46,7 +46,7 @@
   <div class="st" id="st"></div>
   <div class="verdict" id="verdict"></div>
   <button id="btn" type="button"></button>
-  <p class="note" id="t_note">Misura la connessione di questo telefono: per un risultato utile collegalo allo stesso Wi-Fi della TV.</p>
+  <p class="note" id="t_note">📺 Per un risultato giusto fai il test vicino alla TV, con il telefono collegato allo stesso Wi-Fi della TV.</p>
 </div>
 <script type="module">
 const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
@@ -54,7 +54,7 @@ const P = new URLSearchParams(location.search);
 const DE = (P.get('l') || '').toLowerCase() === 'de';
 const L = DE ? {
   sub: 'Der Test startet von selbst. Diese Seite nicht schließen: am Ende kommt das Ergebnis automatisch in den Chat.',
-  note: 'Gemessen wird die Verbindung dieses Handys: für ein brauchbares Ergebnis mit demselben WLAN wie der Fernseher verbinden.',
+  note: '📺 Für ein richtiges Ergebnis mach den Test in der Nähe des Fernsehers, mit dem Handy im selben WLAN wie der Fernseher.',
   load: 'Test wird geladen…', ping: 'Ping wird gemessen…', down: 'Download wird gemessen…', up: 'Upload wird gemessen…',
   done: 'Fertig!', send: 'Ergebnis senden', sending: 'Das Ergebnis wird in 3 Sekunden gesendet…',
   noTg: 'Fertig!', subOut: 'Der Test startet von selbst und misst die Internetverbindung dieses Geräts.', err: 'Der Test hat nicht funktioniert. Prüfe die Internetverbindung und versuche es noch einmal.', retry: 'Nochmal versuchen',
@@ -62,7 +62,7 @@ const L = DE ? {
   lag: ' Der Ping ist hoch: das kann zu Aussetzern führen.', down_l: 'Download', up_l: 'Upload'
 } : {
   sub: 'Il test parte da solo. Non chiudere questa pagina: alla fine il risultato arriva da solo nella chat.',
-  note: 'Misura la connessione di questo telefono: per un risultato utile collegalo allo stesso Wi-Fi della TV.',
+  note: '📺 Per un risultato giusto fai il test vicino alla TV, con il telefono collegato allo stesso Wi-Fi della TV.',
   load: 'Carico il test…', ping: 'Misuro il ping…', down: 'Misuro il download…', up: 'Misuro l\'upload…',
   done: 'Fatto!', send: 'Invia il risultato', sending: 'Il risultato parte tra 3 secondi…',
   noTg: 'Fatto!', subOut: 'Il test parte da solo e misura la connessione Internet di questo dispositivo.', err: 'Il test non è riuscito. Controlla la connessione e riprova.', retry: 'Riprova',
