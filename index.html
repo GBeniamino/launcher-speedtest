@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Speedtest</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://speed.cloudflare.com" crossorigin>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/@cloudflare/speedtest@1.10.1/+esm" crossorigin>
+<script src="https://telegram.org/js/telegram-web-app.js" defer></script>
 <style>
   :root { --bg: #0b1220; --card: #131c2e; --line: #23304a; --txt: #e8eefb; --mut: #93a3bf; --acc: #38bdf8; --ok: #22c55e; --mid: #f59e0b; --bad: #ef4444; }
   * { box-sizing: border-box; }
@@ -29,6 +32,11 @@
   .verdict.mid { display: block; background: rgba(245,158,11,.14); border: 1px solid rgba(245,158,11,.5); }
   .verdict.bad { display: block; background: rgba(239,68,68,.14); border: 1px solid rgba(239,68,68,.5); }
   .note { color: var(--mut); font-size: 12.5px; text-align: center; margin-top: 16px; line-height: 1.4; }
+  .spin { display: inline-block; width: 46px; height: 46px; border: 5px solid var(--line); border-top-color: var(--acc); border-radius: 50%; animation: rot .8s linear infinite; margin: 14px 0 6px; }
+  @keyframes rot { to { transform: rotate(360deg); } }
+  .live .val { animation: pul 1.2s ease-in-out infinite; }
+  @keyframes pul { 50% { opacity: .55; } }
+  .st b { color: var(--txt); }
   button { display: none; width: 100%; margin-top: 16px; padding: 14px; border: 0; border-radius: 12px; background: var(--acc); color: #04111f; font-size: 16px; font-weight: 700; }
 </style>
 </head>
@@ -36,14 +44,14 @@
 <div class="wrap">
   <h1 id="t_title">📶 Speedtest</h1>
   <p class="sub" id="t_sub">Il test parte da solo. Non chiudere questa pagina: alla fine il risultato arriva da solo nella chat.</p>
-  <div class="big"><div class="lab" id="t_down">Download</div><div class="val" id="v_down">–</div><div class="unit">Mbit/s</div></div>
+  <div class="big live" id="bigbox"><div class="lab" id="t_down">Download</div><div class="val" id="v_down"><span class="spin"></span></div><div class="unit">Mbit/s</div></div>
   <div class="row">
     <div class="sm"><div class="lab" id="t_up">Upload</div><div class="val" id="v_up">–</div><div class="unit">Mbit/s</div></div>
     <div class="sm"><div class="lab">Ping</div><div class="val" id="v_ping">–</div><div class="unit">ms</div></div>
     <div class="sm"><div class="lab">Jitter</div><div class="val" id="v_jit">–</div><div class="unit">ms</div></div>
   </div>
   <div class="bar"><i id="bar"></i></div>
-  <div class="st" id="st"></div>
+  <div class="st" id="st">⏳ <b>Preparo il test…</b> attendi qualche secondo, non toccare niente.</div>
   <div class="verdict" id="verdict"></div>
   <button id="btn" type="button"></button>
   <p class="note" id="t_note">📺 Per un risultato giusto fai il test vicino alla TV, con il telefono collegato allo stesso Wi-Fi della TV.</p>
@@ -55,7 +63,7 @@ const DE = (P.get('l') || '').toLowerCase() === 'de';
 const L = DE ? {
   sub: 'Der Test startet von selbst. Diese Seite nicht schließen: am Ende kommt das Ergebnis automatisch in den Chat.',
   note: '📺 Für ein richtiges Ergebnis mach den Test in der Nähe des Fernsehers, mit dem Handy im selben WLAN wie der Fernseher.',
-  load: 'Test wird geladen…', ping: 'Ping wird gemessen…', down: 'Download wird gemessen…', up: 'Upload wird gemessen…',
+  load: '⏳ Test wird vorbereitet… ein paar Sekunden warten, nichts antippen.', ping: '⏱️ Test läuft: Ping wird gemessen…', down: '⬇️ Test läuft: Download wird gemessen…', up: '⬆️ Test läuft: Upload wird gemessen…',
   done: 'Fertig!', send: 'Erneut senden', sending: '📤 Ich sende das Ergebnis… du musst nichts tun.',
   noTg: 'Fertig!', subOut: 'Der Test startet von selbst und misst die Internetverbindung dieses Geräts.', err: 'Der Test hat nicht funktioniert. Prüfe die Internetverbindung und versuche es noch einmal.', retry: 'Nochmal versuchen',
   ok: '🟢 Sehr gut: reicht auch für 4K.', mid: '🟠 Gut für HD / Full HD. Für 4K könnte es knapp werden.', bad: '🔴 Wenig Geschwindigkeit: das Bild kann ruckeln oder hängen bleiben.',
@@ -63,7 +71,7 @@ const L = DE ? {
 } : {
   sub: 'Il test parte da solo. Non chiudere questa pagina: alla fine il risultato arriva da solo nella chat.',
   note: '📺 Per un risultato giusto fai il test vicino alla TV, con il telefono collegato allo stesso Wi-Fi della TV.',
-  load: 'Carico il test…', ping: 'Misuro il ping…', down: 'Misuro il download…', up: 'Misuro l\'upload…',
+  load: '⏳ Preparo il test… attendi qualche secondo, non toccare niente.', ping: '⏱️ Test in corso: misuro il ping…', down: '⬇️ Test in corso: misuro il download…', up: '⬆️ Test in corso: misuro l\'upload…',
   done: 'Fatto!', send: 'Invia di nuovo', sending: '📤 Sto inviando il risultato… non devi fare niente.',
   noTg: 'Fatto!', subOut: 'Il test parte da solo e misura la connessione Internet di questo dispositivo.', err: 'Il test non è riuscito. Controlla la connessione e riprova.', retry: 'Riprova',
   ok: '🟢 Ottima: va bene anche per il 4K.', mid: '🟠 Va bene per HD / Full HD. Per il 4K potrebbe non bastare.', bad: '🔴 Poca velocità: l\'immagine può bloccarsi o scattare.',
@@ -99,11 +107,11 @@ try { SpeedTest = (await import('https://cdn.jsdelivr.net/npm/@cloudflare/speedt
 catch (e) { fail(); throw e; }
 
 function fail() {
-  $('st').textContent = L.err;
+  $('st').textContent = L.err; $('bigbox').classList.remove('live'); if ($('v_down').querySelector('.spin')) $('v_down').textContent = '–';
   const b = $('btn'); b.textContent = L.retry; b.style.display = 'block'; b.onclick = () => location.reload();
 }
 function show(s) {
-  $('v_down').textContent = f1(mb(s.download)); $('v_up').textContent = f1(mb(s.upload));
+  if (mb(s.download) != null) $('v_down').textContent = f1(mb(s.download)); $('v_up').textContent = f1(mb(s.upload));
   $('v_ping').textContent = f0(s.latency); $('v_jit').textContent = f0(s.jitter);
 }
 
@@ -116,7 +124,7 @@ engine.onPhaseChange = ({ measurementId, measurement }) => {
 engine.onResultsChange = () => { try { show(engine.results.getSummary()); } catch (e) {} };
 engine.onError = () => { if (!engine.isFinished) fail(); };
 engine.onFinish = results => {
-  const s = results.getSummary(); show(s);
+  const s = results.getSummary(); show(s); $('bigbox').classList.remove('live'); if (mb(s.download) == null) $('v_down').textContent = '–';
   $('bar').style.width = '100%';
   const d = mb(s.download), u = mb(s.upload), p = s.latency, j = s.jitter;
   const v = $('verdict');
@@ -137,7 +145,7 @@ engine.onFinish = results => {
     $('st').textContent = L.noTg;
   }
 };
-setTimeout(() => { try { engine.play(); } catch (e) { fail(); } }, 300);
+try { engine.play(); } catch (e) { fail(); }
 </script>
 </body>
 </html>
