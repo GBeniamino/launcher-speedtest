@@ -56,7 +56,7 @@ const L = DE ? {
   sub: 'Der Test startet von selbst. Diese Seite nicht schließen: am Ende kommt das Ergebnis automatisch in den Chat.',
   note: '📺 Für ein richtiges Ergebnis mach den Test in der Nähe des Fernsehers, mit dem Handy im selben WLAN wie der Fernseher.',
   load: 'Test wird geladen…', ping: 'Ping wird gemessen…', down: 'Download wird gemessen…', up: 'Upload wird gemessen…',
-  done: 'Fertig!', send: 'Ergebnis senden', sending: 'Das Ergebnis wird in 3 Sekunden gesendet…',
+  done: 'Fertig!', send: 'Erneut senden', sending: '📤 Ich sende das Ergebnis… du musst nichts tun.',
   noTg: 'Fertig!', subOut: 'Der Test startet von selbst und misst die Internetverbindung dieses Geräts.', err: 'Der Test hat nicht funktioniert. Prüfe die Internetverbindung und versuche es noch einmal.', retry: 'Nochmal versuchen',
   ok: '🟢 Sehr gut: reicht auch für 4K.', mid: '🟠 Gut für HD / Full HD. Für 4K könnte es knapp werden.', bad: '🔴 Wenig Geschwindigkeit: das Bild kann ruckeln oder hängen bleiben.',
   lag: ' Der Ping ist hoch: das kann zu Aussetzern führen.', cable: '🔌 Ist dein Fernseher mit einem Kabel verbunden? Dann ist er meistens schneller: dieser Test misst das WLAN des Handys.', down_l: 'Download', up_l: 'Upload'
@@ -64,7 +64,7 @@ const L = DE ? {
   sub: 'Il test parte da solo. Non chiudere questa pagina: alla fine il risultato arriva da solo nella chat.',
   note: '📺 Per un risultato giusto fai il test vicino alla TV, con il telefono collegato allo stesso Wi-Fi della TV.',
   load: 'Carico il test…', ping: 'Misuro il ping…', down: 'Misuro il download…', up: 'Misuro l\'upload…',
-  done: 'Fatto!', send: 'Invia il risultato', sending: 'Il risultato parte tra 3 secondi…',
+  done: 'Fatto!', send: 'Invia di nuovo', sending: '📤 Sto inviando il risultato… non devi fare niente.',
   noTg: 'Fatto!', subOut: 'Il test parte da solo e misura la connessione Internet di questo dispositivo.', err: 'Il test non è riuscito. Controlla la connessione e riprova.', retry: 'Riprova',
   ok: '🟢 Ottima: va bene anche per il 4K.', mid: '🟠 Va bene per HD / Full HD. Per il 4K potrebbe non bastare.', bad: '🔴 Poca velocità: l\'immagine può bloccarsi o scattare.',
   lag: ' Il ping è alto: possono esserci interruzioni.', cable: '🔌 La tua TV è collegata con il cavo? Allora di solito va più veloce: questo test misura il Wi-Fi del telefono.', down_l: 'Download', up_l: 'Upload'
@@ -127,10 +127,12 @@ engine.onFinish = results => {
   if (cls !== 'ok') { const n = document.createElement('div'); n.style.cssText = 'font-weight:400;font-size:13.5px;margin-top:8px;opacity:.9'; n.textContent = L.cable; v.appendChild(n); }
   const data = JSON.stringify({ v: 1, d: d == null ? null : +d.toFixed(1), u: u == null ? null : +u.toFixed(1), p: typeof p === 'number' ? Math.round(p) : null, j: typeof j === 'number' ? Math.round(j) : null });
   if (IN_TG && typeof tg.sendData === 'function') {
+    // 06/12 17:18: nessun pulsante "Invia" (il cliente pensava di doverlo mandare lui): parte da solo dopo 2 s;
+    // il pulsante "Invia di nuovo" compare solo se dopo 6 s la pagina e' ancora aperta (invio non riuscito)
     $('st').textContent = L.sending;
-    const b = $('btn'); b.textContent = '✅ ' + L.send; b.style.display = 'block';
-    let sent = false; const go = () => { if (sent) return; sent = true; try { tg.sendData(data); } catch (e) {} };
-    b.onclick = go; setTimeout(go, 3000);
+    const go = () => { try { tg.sendData(data); } catch (e) {} };
+    setTimeout(go, 2000);
+    setTimeout(() => { const b = $('btn'); b.textContent = '📤 ' + L.send; b.style.display = 'block'; b.onclick = go; }, 8000);
   } else {
     $('st').textContent = L.noTg;
   }
